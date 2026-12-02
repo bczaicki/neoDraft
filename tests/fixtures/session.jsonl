@@ -1,0 +1,13 @@
+{"type":"session-owner","sessionId":"s1"}
+{"type":"user","isSidechain":false,"cwd":"/tmp/proj","sessionId":"s1","message":{"role":"user","content":"write a PR description"}}
+{"type":"assistant","isSidechain":false,"cwd":"/tmp/proj","message":{"role":"assistant","content":[{"type":"thinking","thinking":""}]}}
+{"type":"assistant","isSidechain":false,"cwd":"/tmp/proj","message":{"role":"assistant","content":[{"type":"text","text":"Let me look at the diff."}]}}
+{"type":"assistant","isSidechain":false,"cwd":"/tmp/proj","message":{"role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Bash","input":{}}]}}
+{"type":"user","isSidechain":false,"cwd":"/tmp/proj","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"diff"}]}}
+{"type":"assistant","isSidechain":true,"cwd":"/tmp/proj","message":{"role":"assistant","content":[{"type":"text","text":"subagent chatter"}]}}
+{"type":"assistant","isSidechain":false,"cwd":"/tmp/proj","message":{"role":"assistant","content":[{"type":"text","text":"## Summary\n\nAdds the thing."}]}}
+this line is not json
+{"type":"some-future-type","payload":{"type":"assistant"}}
+{"type":"user","isSidechain":false,"cwd":"/tmp/proj","message":{"role":"user","content":"make it shorter"}}
+{"type":"assistant","isSidechain":false,"cwd":"/tmp/proj","message":{"role":"assistant","content":[{"type":"text","text":"Adds the thing."}]}}
+{"type":"last-prompt","lastPrompt":"make it shorter","sessionId":"s1"}
