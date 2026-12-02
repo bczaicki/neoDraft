@@ -14,20 +14,29 @@ Requirements:
 
 1. Select text and press the edit key (`<leader>ae` by default), or run
    `:'<,'>NeoDraft`. In normal mode the target is the whole buffer.
-2. Type an instruction in the prompt. `<CR>` sends it; `<Esc>` then `<Esc>`
-   (or `<C-c>`) cancels.
-3. The new text appears in place with changed words highlighted, and the old
+2. Type an instruction in the prompt and press `<CR>`, or pick one of the
+   quick actions listed under the field: press its number while the field
+   is empty, or `<Tab>` to it and press `<CR>`. `<Esc>` then `<Esc>` (or
+   `<C-c>`) cancels.
+3. While you wait, the passage is highlighted and a status line next to it
+   counts the seconds, then shows the reply as it is written.
+4. The new text appears in place with changed words highlighted, and the old
    text is shown above it.
-4. With the cursor on the proposal:
+5. With the cursor on the proposal:
 
    | Key | Action                                        |
    | --- | --------------------------------------------- |
    | `a` | accept                                        |
-   | `r` | reject and restore the original               |
+   | `r` | reject, then ask what to try instead          |
    | `e` | give another instruction for the same passage |
 
    These keys only act on the proposal's lines and only while one is
    pending. Everywhere else `a`, `r` and `e` do what they always do.
+
+Rejecting restores your original and goes straight back to the prompt, so
+you can keep going with a different instruction; the AI is told its last
+attempt was turned down. Cancel that prompt to stop with your original text.
+Set `reprompt_on_reject = false` to make reject only restore.
 
 The AI remembers earlier instructions for the buffer, so "make that warmer"
 works on the second turn.
@@ -37,6 +46,7 @@ works on the second turn.
 | Command                          |                                                                      |
 | -------------------------------- | -------------------------------------------------------------------- |
 | `:[range]NeoDraft [instruction]` | edit the range (or whole buffer); prompts if no instruction is given |
+| `:[range]NeoDraft shorten`       | run a quick action by name                                           |
 | `:NeoDraft accept` / `reject`    | resolve the pending proposal                                         |
 | `:NeoDraft cancel`               | stop a running request                                               |
 | `:NeoDraft reset`                | start a fresh AI conversation for this buffer                        |
@@ -79,6 +89,15 @@ require("neodraft").setup({
   backend = "claude_cli", -- or "anthropic"
   keys = { edit = "<leader>ae" }, -- false to skip
   review_keys = { accept = "a", reject = "r", refine = "e" },
+  reprompt_on_reject = true,
+  -- quick actions under the instruction field (this list replaces the defaults)
+  actions = {
+    { name = "Shorten", prompt = "Shorten this. Cut what isn't needed..." },
+    { name = "Formalize", prompt = "..." },
+    { name = "Simplify", prompt = "..." },
+    { name = "Fix grammar", prompt = "..." },
+    { name = "Clarify", prompt = "..." },
+  },
   claude = {
     cmd = "claude",
     model = nil, -- nil: your Claude Code default; "sonnet" etc. to override
@@ -96,7 +115,8 @@ require("neodraft").setup({
 ```
 
 Highlight groups: `NeoDraftAdd`, `NeoDraftDelete`, `NeoDraftContext`,
-`NeoDraftHint`, `NeoDraftPending`.
+`NeoDraftHint`, `NeoDraftPending`, `NeoDraftStatus`, `NeoDraftAction`,
+`NeoDraftActionKey`, `NeoDraftActionSelected`.
 
 ### Backends
 

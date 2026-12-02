@@ -20,6 +20,9 @@ function M.set_highlights()
   link("NeoDraftHint", "Comment")
   link("NeoDraftPending", "Visual")
   link("NeoDraftStatus", "DiagnosticVirtualTextInfo")
+  link("NeoDraftAction", "NormalFloat")
+  link("NeoDraftActionKey", "Special")
+  link("NeoDraftActionSelected", "PmenuSel")
 end
 
 function M.mark(buf, srow, scol, erow, ecol, id)

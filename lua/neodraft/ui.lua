@@ -5,27 +5,64 @@ local M = {}
 
 M.spin_ns = api.nvim_create_namespace("neodraft_spinner")
 
---- Floating instruction prompt. `cb(text)` gets nil when cancelled.
+M.list_ns = api.nvim_create_namespace("neodraft_actions")
+
+--- Floating instruction prompt with a list of quick actions under the text
+--- field. `cb(text)` gets the typed instruction or the chosen action's
+--- prompt, or nil when cancelled.
+---@param opts { title: string?, actions: { name: string, prompt: string }[]? }
 function M.input(opts, cb)
+  local actions = vim.list_slice(opts.actions or {}, 1, 9)
   local buf = api.nvim_create_buf(false, true)
   vim.bo[buf].bufhidden = "wipe"
   vim.bo[buf].filetype = "neodraft-prompt"
   local width = math.min(70, math.max(30, vim.o.columns - 8))
+  local text_rows = 2
+  local footer = #actions > 0
+      and (" <CR> send · 1-%d or <Tab> quick action · <Esc><Esc> cancel "):format(#actions)
+    or " <CR> send · <Esc><Esc> cancel "
   local win = api.nvim_open_win(buf, true, {
     relative = "cursor",
     row = 1,
     col = 0,
     width = width,
-    height = 3,
+    height = text_rows + (#actions > 0 and #actions + 1 or 1),
     style = "minimal",
     border = "rounded",
     title = " " .. (opts.title or "neoDraft") .. " ",
     title_pos = "left",
-    footer = " <CR> send · <Esc><Esc> cancel ",
+    footer = footer,
     footer_pos = "right",
   })
   vim.wo[win].wrap = true
   vim.wo[win].linebreak = true
+
+  local selected = 0
+
+  -- The list is drawn as virtual lines under the last line of text, so it
+  -- needs no window of its own and can never be typed into.
+  local function draw()
+    if not api.nvim_buf_is_valid(buf) then
+      return
+    end
+    api.nvim_buf_clear_namespace(buf, M.list_ns, 0, -1)
+    if #actions == 0 then
+      return
+    end
+    local virt = { { { ("─"):rep(width), "NeoDraftHint" } } }
+    for i, a in ipairs(actions) do
+      local on = i == selected
+      virt[#virt + 1] = {
+        { (" %d "):format(i), on and "NeoDraftActionSelected" or "NeoDraftActionKey" },
+        { a.name .. " ", on and "NeoDraftActionSelected" or "NeoDraftAction" },
+      }
+    end
+    api.nvim_buf_set_extmark(buf, M.list_ns, api.nvim_buf_line_count(buf) - 1, 0, { virt_lines = virt })
+  end
+
+  local function typed()
+    return vim.trim(table.concat(api.nvim_buf_get_lines(buf, 0, -1, false), "\n"))
+  end
 
   local done = false
   local function finish(text)
@@ -42,11 +79,28 @@ function M.input(opts, cb)
     end)
   end
   local function submit()
-    local text = vim.trim(table.concat(api.nvim_buf_get_lines(buf, 0, -1, false), "\n"))
-    finish(text ~= "" and text or nil)
+    local text = typed()
+    if text ~= "" then
+      finish(text) -- typed text wins over a highlighted action
+    elseif selected > 0 then
+      finish(actions[selected].prompt)
+    else
+      finish(nil)
+    end
   end
   local function cancel()
     finish(nil)
+  end
+  local function cycle(step)
+    if #actions == 0 then
+      return
+    end
+    if selected == 0 then
+      selected = step > 0 and 1 or #actions
+    else
+      selected = (selected - 1 + step) % #actions + 1
+    end
+    draw()
   end
 
   local map = function(mode, lhs, fn)
@@ -56,8 +110,27 @@ function M.input(opts, cb)
   map("n", "<Esc>", cancel)
   map("n", "q", cancel)
   map({ "i", "n" }, "<C-c>", cancel)
+  map({ "i", "n" }, "<Tab>", function()
+    cycle(1)
+  end)
+  map({ "i", "n" }, "<S-Tab>", function()
+    cycle(-1)
+  end)
+  for i = 1, #actions do
+    local digit = tostring(i)
+    map({ "i", "n" }, digit, function()
+      if typed() == "" then
+        finish(actions[i].prompt)
+      else
+        -- part of an instruction; "i" puts it ahead of anything typed after it
+        api.nvim_feedkeys(digit, "ni", false)
+      end
+    end)
+  end
+  api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, { buffer = buf, callback = draw })
   api.nvim_create_autocmd("WinLeave", { buffer = buf, once = true, callback = cancel })
 
+  draw()
   vim.cmd("startinsert")
 end
 

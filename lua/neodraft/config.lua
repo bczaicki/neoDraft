@@ -13,6 +13,16 @@ M.defaults = {
     reject = "r",
     refine = "e",
   },
+  -- Quick actions listed under the instruction field. Pick one with its
+  -- number (while the field is empty) or with <Tab> and <CR>. At most nine
+  -- are shown. Setting this replaces the whole list.
+  actions = {
+    { name = "Shorten", prompt = "Shorten this. Cut what isn't needed and keep the meaning and the key details." },
+    { name = "Formalize", prompt = "Rewrite this in a more formal, professional register, without making it stiff or longer." },
+    { name = "Simplify", prompt = "Simplify this. Use plainer words and shorter sentences so it is easy to read, and keep the meaning." },
+    { name = "Fix grammar", prompt = "Fix grammar, spelling and punctuation. Change nothing else." },
+    { name = "Clarify", prompt = "Make this clearer. Resolve ambiguity and awkward phrasing while keeping the author's voice." },
+  },
   -- After rejecting a proposal, ask straight away for a different instruction
   -- on the same passage. Cancelling that prompt just leaves the original.
   reprompt_on_reject = true,
@@ -35,6 +45,9 @@ M.options = vim.deepcopy(M.defaults)
 
 function M.setup(opts)
   M.options = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), opts or {})
+  if opts and opts.actions then
+    M.options.actions = vim.deepcopy(opts.actions) -- a list replaces, it doesn't merge
+  end
   return M.options
 end
 

@@ -226,7 +226,7 @@ function M.edit(opts)
   if opts.instruction then
     go(opts.instruction)
   else
-    ui.input({ title = title }, go)
+    ui.input({ title = title, actions = config.options.actions }, go)
   end
 end
 
@@ -303,7 +303,7 @@ function M.reject(opts)
   if opts.instruction then
     go(opts.instruction)
   else
-    ui.input({ title = "rejected · what should change instead?" }, go)
+    ui.input({ title = "rejected · what should change instead?", actions = config.options.actions }, go)
   end
 end
 
@@ -447,6 +447,11 @@ function M.command(cmd)
     return subcommands[sub](rest)
   end
   local opts = { instruction = args ~= "" and args or nil }
+  for _, a in ipairs(config.options.actions) do
+    if a.name:lower() == args:lower() then
+      opts.instruction = a.prompt -- `:NeoDraft shorten` runs the quick action
+    end
+  end
   if cmd.range and cmd.range > 0 then
     local buf = api.nvim_get_current_buf()
     local l2 = api.nvim_buf_get_lines(buf, cmd.line2 - 1, cmd.line2, false)[1] or ""
@@ -457,9 +462,15 @@ end
 
 function M.complete(lead, line)
   if line:match("^%s*%S*NeoDraft%s+%S*$") then
+    local names = { "accept", "cancel", "claude", "reject", "reset", "yank" }
+    for _, a in ipairs(config.options.actions) do
+      if not a.name:find("%s") then
+        names[#names + 1] = a.name:lower()
+      end
+    end
     return vim.tbl_filter(function(s)
       return s:find(lead, 1, true) == 1
-    end, { "accept", "cancel", "claude", "reject", "reset", "yank" })
+    end, names)
   end
   if line:match("NeoDraft%s+claude%s+%S*$") then
     return vim.tbl_filter(function(s)

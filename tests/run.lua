@@ -397,6 +397,82 @@ it("a displaced buffer-local mapping comes back afterwards", function()
   eq("ix<Esc>", vim.fn.maparg("a", "n"))
 end)
 
+-- quick actions ---------------------------------------------------------------
+
+local function open_input(actions)
+  local got = { "unset" }
+  require("neodraft.ui").input({ title = "t", actions = actions }, function(t)
+    got[1] = t
+  end)
+  return got
+end
+
+local function result(got)
+  vim.wait(200, function()
+    return got[1] ~= "unset"
+  end, 5)
+  return got[1]
+end
+
+local acts = { { name = "Shorten", prompt = "P-SHORT" }, { name = "Formalize", prompt = "P-FORMAL" }, { name = "Fix grammar", prompt = "P-FIX" } }
+
+it("a number picks a quick action while the field is empty", function()
+  fresh({ "x" })
+  local got = open_input(acts)
+  local virt
+  for _, m in ipairs(api.nvim_buf_get_extmarks(0, require("neodraft.ui").list_ns, 0, -1, { details = true })) do
+    virt = m[4].virt_lines
+  end
+  eq(4, #virt, "separator plus three actions")
+  eq("Formalize ", virt[3][2][1])
+  keys("2")
+  eq("P-FORMAL", result(got))
+  eq(1, #api.nvim_list_wins())
+end)
+
+it("a number typed inside an instruction is just text", function()
+  fresh({ "x" })
+  local got = open_input(acts)
+  -- in a script, startinsert only takes effect after the first key, hence "i"
+  keys("itop 3 items<CR>")
+  eq("top 3 items", result(got))
+end)
+
+it("Tab highlights an action and Enter sends it; typed text wins", function()
+  fresh({ "x" })
+  local got = open_input(acts)
+  keys("<Tab><Tab><Tab><Tab><S-Tab><CR>")
+  eq("P-FIX", result(got))
+  got = open_input(acts)
+  keys("<Tab>my own words<CR>")
+  eq("my own words", result(got))
+end)
+
+it("Enter on an empty field with nothing highlighted cancels", function()
+  fresh({ "x" })
+  local got = open_input(acts)
+  keys("<CR>")
+  eq(nil, result(got))
+end)
+
+it(":NeoDraft <action name> runs that action; a user list replaces the defaults", function()
+  local cfg = require("neodraft.config")
+  eq("Shorten", cfg.defaults.actions[1].name)
+  local saved = cfg.options
+  cfg.setup({ backend = "fake", reprompt_on_reject = false, actions = { { name = "Pirate", prompt = "Talk like a pirate." } } })
+  eq(1, #cfg.options.actions)
+  vim.api.nvim_create_user_command("NeoDraft", function(cmd)
+    neodraft.command(cmd)
+  end, { nargs = "*", range = true, force = true })
+  local buf = fresh({ "hello" })
+  fake.replies[1] = "<replacement>ahoy</replacement>"
+  vim.cmd("1NeoDraft pirate")
+  settle(buf)
+  ok(fake.sent[1]:find("<instruction>\nTalk like a pirate.\n</instruction>", 1, true))
+  neodraft.accept()
+  cfg.options = saved
+end)
+
 -- :NeoDraft -------------------------------------------------------------------
 
 it(":NeoDraft with a range and an inline instruction", function()
