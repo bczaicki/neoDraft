@@ -119,3 +119,7 @@ see `lua/neodraft/backend/init.lua`. Register your own with
 ```sh
 nvim --headless -u NONE -l tests/run.lua
 ```
+
+## License
+
+MIT
