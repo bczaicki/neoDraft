@@ -1,8 +1,9 @@
 # neoDraft
 
-Forge flawless prose with AI, inside Neovim. Select a passage, say how it
-should change, review the result as an inline diff, and keep refining until
-it reads right. Inspired by [draftmux](https://draftmux.raine.dev).
+Forge flawless prose with AI, inside Neovim.
+
+Select a passage, say how it should change, review the result as an inline diff,
+and keep refining until it reads right. Inspired by [draftmux](https://draftmux.raine.dev).
 
 Requirements:
 
@@ -33,7 +34,7 @@ Requirements:
    These keys only act on the proposal's lines and only while one is
    pending. Everywhere else `a`, `r` and `e` do what they always do.
 
-Rejecting restores your original and goes straight back to the prompt, so
+Rejecting restores your original and reopens the prompt, so
 you can keep going with a different instruction; the AI is told its last
 attempt was turned down. Cancel that prompt to stop with your original text.
 Set `reprompt_on_reject = false` to make reject only restore.
